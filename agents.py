@@ -19,6 +19,11 @@ async def gh(url):
     r.raise_for_status()
     return r
 
+def hint_for(text, old):
+    first = (old.strip().splitlines() or [""])[0].strip()
+    cand = difflib.get_close_matches(first, [l.strip() for l in text.splitlines()], n=2, cutoff=0.5)
+    return (" Closest real lines in the file: " + " || ".join(cand)) if cand else ""
+
 def loose_replace(text, old, rep):
     lines = text.splitlines(True)
     ol = [l.strip() for l in old.strip().splitlines()]
@@ -49,12 +54,27 @@ def apply_edits(contents, edits):
         if c == 1:
             new[f] = new[f].replace(old, rep, 1)
             continue
+        if c > 1:
+            occ = e.get("occurrence")
+            if isinstance(occ, int) and 1 <= occ <= c:
+                idx = -1
+                for _ in range(occ):
+                    idx = new[f].index(old, idx + 1)
+                new[f] = new[f][:idx] + rep + new[f][idx + len(old):]
+                continue
+            flines = new[f].splitlines()
+            ctx, pos = [], -1
+            for k in range(1, c + 1):
+                pos = new[f].index(old, pos + 1)
+                ln = new[f].count("\n", 0, pos) + 1
+                ctx.append("#" + str(k) + " line " + str(ln) + ": " + " / ".join(x.strip() for x in flines[ln - 1:ln + 2]))
+            return False, "'old' matches " + str(c) + " places. Add the key occurrence=N (1-based) to the edit, or include more surrounding lines. " + " || ".join(ctx), ""
         lr = loose_replace(new[f], old, rep)
         if lr is not None:
             new[f] = lr
             continue
         if c != 1:
-            return False, "'old' text found " + str(c) + " times in " + f + "; copy it exactly so it matches once", ""
+            return False, "'old' text found " + str(c) + " times in " + f + "; copy it exactly so it matches once." + hint_for(new[f], old), ""
         new[f] = new[f].replace(old, rep, 1)
     diff = ""
     for f in contents:
@@ -89,7 +109,7 @@ async def run(issue_url, trace):
     contents, code = {}, ""
     for f in files:
         try:
-            txt = (await gh(f"https://raw.githubusercontent.com/{o}/{repo}/HEAD/{f}")).text[:30000]
+            txt = (await gh(f"https://raw.githubusercontent.com/{o}/{repo}/HEAD/{f}")).text[:200000]
             contents[f] = txt
             code += "\n--- " + f + " ---\n" + txt
         except Exception as e:
@@ -100,7 +120,7 @@ async def run(issue_url, trace):
         fix, p = await ask_json(
             "Fix the issue by editing the files below. Rules: plan is max 3 sentences; "
             "edits is a non-empty list; each edit has file (exact path), old (text copied EXACTLY "
-            "from the file, enough lines to be unique), new (replacement). "
+            "from the file, enough lines to be unique), new (replacement), optional occurrence (1-based number, only if old appears several times). "
             'Return {"plan":"...","edits":[{"file":"path","old":"...","new":"..."}]}\n\nIssue: '
             + issue + "\n\nFiles:" + code + "\n\nFeedback from previous attempt: " + feedback)
         log("fix", {"attempt": attempt, "plan": fix.get("plan"),
