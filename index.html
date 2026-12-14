@@ -1,0 +1,77 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zyrelyx Issue Triage</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,sans-serif;color:#f1f0ff;
+background:radial-gradient(circle at 15% 8%,#5b21b6,transparent 45%),radial-gradient(circle at 90% 30%,#be185d,transparent 40%),radial-gradient(circle at 50% 100%,#0e7490,transparent 45%),#0b0820;background-attachment:fixed}
+.w{max-width:640px;margin:auto;padding:22px 16px 60px}
+h1{font-size:30px;margin:6px 0 4px;background:linear-gradient(90deg,#a78bfa,#f472b6,#22d3ee);-webkit-background-clip:text;color:transparent}
+.sub{opacity:.75;margin:0 0 18px;font-size:14px}
+.glass{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(14px);border-radius:18px;padding:14px}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;font-size:15px;outline:none}
+input:focus{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.3)}
+button{width:100%;margin-top:10px;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:700;color:#fff;background:linear-gradient(90deg,#8b5cf6,#ec4899,#06b6d4);background-size:200%;animation:sh 4s linear infinite}
+button:disabled{opacity:.6}
+@keyframes sh{to{background-position:200%}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{font-size:12px;padding:6px 10px;border-radius:99px;background:rgba(255,255,255,.12);cursor:pointer}
+#flow{display:flex;justify-content:space-between;gap:6px;margin:18px 0}
+.node{flex:1;text-align:center;padding:10px 2px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid transparent;font-size:11px;transition:.3s;opacity:.55}
+.node i{display:block;font-style:normal;font-size:22px}
+.node.on{opacity:1;border-color:var(--c);box-shadow:0 0 18px var(--c);animation:pu 1s infinite alternate}
+.node.done{opacity:1;background:color-mix(in srgb,var(--c) 30%,transparent)}
+@keyframes pu{to{transform:scale(1.08)}}
+.card{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.08);border-left:4px solid var(--c);animation:up .5s both}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.ch{display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px;text-transform:capitalize}
+.ch em{font-size:11px;font-style:normal;padding:2px 8px;border-radius:99px;background:var(--c);color:#000}
+.row{font-size:13px;padding:3px 0;display:flex;gap:8px}
+.row b{min-width:70px;opacity:.6;font-weight:600}
+.row span{word-break:break-word}
+.ok{color:#4ade80;font-weight:700}.bad{color:#f87171;font-weight:700}
+.badge{display:inline-block;padding:8px 16px;border-radius:99px;font-weight:800;margin:6px 0}
+.b1{background:#16a34a;box-shadow:0 0 20px #22c55e}.b2{background:#d97706;box-shadow:0 0 20px #f59e0b}
+pre{margin:8px 0 0;padding:10px;border-radius:10px;background:rgba(0,0,0,.5);overflow-x:auto;font-size:12px}
+pre .a{color:#4ade80}pre .d{color:#f87171}pre .h{color:#22d3ee}
+</style></head><body><div class="w">
+<h1>⚡ Issue Triage Agents</h1>
+<p class="sub">Triage → Search → Fix → Verify → Review. Multi-agent, self-correcting.</p>
+<div class="glass"><input id="url" placeholder="https://github.com/owner/repo/issues/1">
+<button id="btn" onclick="go()">🚀 Run agents</button>
+<div class="chips"><span class="chip" onclick="ex('nDspec/nDspec/issues/143')">nDspec #143</span>
+<span class="chip" onclick="ex('encode/httpx/issues/914')">httpx #914</span></div></div>
+<div id="flow"></div><div id="out"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const AG={triage:['🧭','#8b5cf6'],search:['🔎','#06b6d4'],fix:['🛠️','#ec4899'],verify:['✅','#22c55e'],review:['🧑‍⚖️','#f59e0b']};
+const K=Object.keys(AG);
+K.forEach(k=>$('flow').insertAdjacentHTML('beforeend','<div class="node" id="n-'+k+'" style="--c:'+AG[k][1]+'"><i>'+AG[k][0]+'</i>'+k+'</div>'));
+function ex(p){$('url').value='https://github.com/'+p}
+function act(i){K.forEach((k,j)=>{$('n-'+k).className='node'+(j===i?' on':j<i?' done':'')})}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+async function go(){
+ const url=$('url').value.trim();if(!url)return;
+ $('btn').disabled=true;$('out').innerHTML='';
+ let i=0;act(0);const t=setInterval(()=>{i=(i+1)%5;act(i)},3500);
+ let d;
+ try{const r=await fetch('/triage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({issue_url:url})});d=await r.json()}
+ catch(e){d={error:String(e),trace:[]}}
+ clearInterval(t);K.forEach(k=>$('n-'+k).className='node done');
+ show(d);$('btn').disabled=false}
+function card(col,head,tag,body,n){return '<div class="card" style="--c:'+col+';animation-delay:'+(n*.15)+'s"><div class="ch"><span>'+head+'</span>'+(tag?'<em>'+esc(tag)+'</em>':'')+'</div>'+body+'</div>'}
+function show(d){
+ const o=$('out');let n=0;
+ (d.trace||[]).forEach(s=>{
+  const a=AG[s.agent]||['•','#999'],x=s.data||{};let rows='';
+  for(const k in x){if(k==='llm'||k==='attempt')continue;let v=x[k];
+   const c=v===true?'ok':v===false?'bad':'';if(typeof v==='object')v=JSON.stringify(v);
+   rows+='<div class="row"><b>'+esc(k)+'</b><span class="'+c+'">'+esc(v)+'</span></div>'}
+  o.insertAdjacentHTML('beforeend',card(a[1],a[0]+' '+esc(s.agent)+(x.attempt?' · try '+x.attempt:''),x.llm,rows,n++))});
+ if(d.error)o.insertAdjacentHTML('beforeend',card('#ef4444','❌ Error','',esc(d.error),n++));
+ if(d.result){const r=d.result,ok=r.approved;
+  let df=esc(r.patch||'(no patch)').split('\n').map(l=>'<div class="'+(l[0]==='+'&&l.slice(0,3)!=='+++'?'a':l[0]==='-'&&l.slice(0,3)!=='---'?'d':l[0]==='@'?'h':'')+'">'+l+'</div>').join('');
+  o.insertAdjacentHTML('beforeend',card(ok?'#22c55e':'#f59e0b','🏁 Final result','',
+   '<span class="badge '+(ok?'b1':'b2')+'">'+(ok?'✅ APPROVED':'👀 NEEDS HUMAN REVIEW')+'</span><pre>'+df+'</pre>',n++))}
+ window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}
+</script></body></html>
