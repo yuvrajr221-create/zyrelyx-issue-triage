@@ -19,6 +19,22 @@ async def gh(url):
     r.raise_for_status()
     return r
 
+def loose_replace(text, old, rep):
+    lines = text.splitlines(True)
+    ol = [l.strip() for l in old.strip().splitlines()]
+    if not ol:
+        return None
+    hits = [i for i in range(len(lines) - len(ol) + 1)
+            if [x.strip() for x in lines[i:i + len(ol)]] == ol]
+    if len(hits) != 1:
+        return None
+    i = hits[0]
+    ind = lines[i][:len(lines[i]) - len(lines[i].lstrip())]
+    if ind and rep and not rep[:1].isspace():
+        rep = "\n".join(ind + l if l.strip() else l for l in rep.splitlines())
+    tail = "\n" if lines[i + len(ol) - 1].endswith("\n") else ""
+    return "".join(lines[:i]) + rep.rstrip("\n") + tail + "".join(lines[i + len(ol):])
+
 def apply_edits(contents, edits):
     if not isinstance(edits, list) or not edits:
         return False, "no edits given", ""
@@ -30,6 +46,13 @@ def apply_edits(contents, edits):
         if not old:
             return False, "empty 'old' text", ""
         c = new[f].count(old)
+        if c == 1:
+            new[f] = new[f].replace(old, rep, 1)
+            continue
+        lr = loose_replace(new[f], old, rep)
+        if lr is not None:
+            new[f] = lr
+            continue
         if c != 1:
             return False, "'old' text found " + str(c) + " times in " + f + "; copy it exactly so it matches once", ""
         new[f] = new[f].replace(old, rep, 1)
