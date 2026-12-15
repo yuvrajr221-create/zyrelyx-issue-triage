@@ -25,8 +25,10 @@ async def _groq(prompt):
 
 async def ask(prompt):
     errors = []
-    for name, fn, env in [("gemini", _gemini, "GEMINI_API_KEY"),
-                          ("groq", _groq, "GROQ_API_KEY")]:
+    table = {"gemini": (_gemini, "GEMINI_API_KEY"), "groq": (_groq, "GROQ_API_KEY")}
+    order = [x.strip() for x in os.getenv("PROVIDER_ORDER", "gemini,groq").split(",") if x.strip() in table]
+    for name in order or ["gemini", "groq"]:
+        fn, env = table[name]
         if env not in os.environ:
             continue
         try:
