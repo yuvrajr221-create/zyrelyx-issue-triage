@@ -72,6 +72,6 @@ function show(d){
  if(d.result){const r=d.result,ok=r.approved;
   let df=esc(r.patch||'(no patch)').split('\n').map(l=>'<div class="'+(l[0]==='+'&&l.slice(0,3)!=='+++'?'a':l[0]==='-'&&l.slice(0,3)!=='---'?'d':l[0]==='@'?'h':'')+'">'+l+'</div>').join('');
   o.insertAdjacentHTML('beforeend',card(ok?'#22c55e':'#f59e0b','🏁 Final result','',
-   '<span class="badge '+(ok?'b1':'b2')+'">'+(ok?'✅ APPROVED':'👀 NEEDS HUMAN REVIEW')+'</span><pre>'+df+'</pre>',n++))}
+   '<span class="badge '+(ok?'b1':'b2')+'">'+(ok?'✅ APPROVED':r.status==='already_resolved'?'☑️ ALREADY RESOLVED':'👀 NEEDS HUMAN REVIEW')+'</span><pre>'+df+'</pre>',n++))}
  window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}
 </script></body></html>
