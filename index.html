@@ -39,7 +39,9 @@ pre .a{color:#4ade80}pre .d{color:#f87171}pre .h{color:#22d3ee}
 <p class="sub">Triage → Search → Fix → Verify → Review. Multi-agent, self-correcting.</p>
 <div class="glass"><input id="url" placeholder="https://github.com/owner/repo/issues/1">
 <button id="btn" onclick="go()">🚀 Run agents</button>
-<div class="chips"><span class="chip" onclick="ex('nDspec/nDspec/issues/143')">nDspec #143</span>
+<div class="chips"><span class="chip" onclick="sample()">⚡ Instant sample</span>
+<span class="chip" onclick="ex('yuvrajr221-create/triage-demo/issues/1')">triage-demo #1</span>
+<span class="chip" onclick="ex('nDspec/nDspec/issues/143')">nDspec #143</span>
 <span class="chip" onclick="ex('encode/httpx/issues/914')">httpx #914</span></div></div>
 <div id="flow"></div><div id="out"></div></div>
 <script>
@@ -50,6 +52,13 @@ K.forEach(k=>$('flow').insertAdjacentHTML('beforeend','<div class="node" id="n-'
 function ex(p){$('url').value='https://github.com/'+p}
 function act(i){K.forEach((k,j)=>{$('n-'+k).className='node'+(j===i?' on':j<i?' done':'')})}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+async function sample(){
+ $('out').innerHTML='';
+ const d=await (await fetch('/sample')).json();
+ K.forEach(k=>$('n-'+k).className='node done');
+ show(d);
+ $('out').insertAdjacentHTML('afterbegin','<div class="sub">📼 Saved example from a real earlier run (instant). Use Run agents for a live one.</div>');
+}
 async function go(){
  const url=$('url').value.trim();if(!url)return;
  $('btn').disabled=true;$('out').innerHTML='';

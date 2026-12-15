@@ -1,0 +1,71 @@
+{
+ "result": {
+  "triage": {
+   "type": "bug",
+   "priority": "high",
+   "summary": "add() returns incorrect results, e.g., add(2, 3) returns -1 instead of 5"
+  },
+  "files": [
+   "calc.py"
+  ],
+  "fix": {
+   "plan": "Update the add function in calc.py to return the sum of a and b instead of the difference.",
+   "edits": [
+    {
+     "file": "calc.py",
+     "old": "def add(a, b):\n    return a - b",
+     "new": "def add(a, b):\n    return a + b"
+    }
+   ]
+  },
+  "patch": "--- a/calc.py\n+++ b/calc.py\n@@ -1,5 +1,5 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n \n def multiply(a, b):\n     return a * b\n",
+  "approved": true,
+  "status": "approved"
+ },
+ "trace": [
+  {
+   "agent": "triage",
+   "data": {
+    "type": "bug",
+    "priority": "high",
+    "summary": "add() returns incorrect results, e.g., add(2, 3) returns -1 instead of 5",
+    "llm": "gemini"
+   }
+  },
+  {
+   "agent": "search",
+   "data": {
+    "files": [
+     "calc.py"
+    ],
+    "llm": "gemini"
+   }
+  },
+  {
+   "agent": "fix",
+   "data": {
+    "attempt": 1,
+    "plan": "Update the add function in calc.py to return the sum of a and b instead of the difference.",
+    "edits": 1,
+    "llm": "gemini"
+   }
+  },
+  {
+   "agent": "verify",
+   "data": {
+    "attempt": 1,
+    "applies": true,
+    "detail": "ok"
+   }
+  },
+  {
+   "agent": "review",
+   "data": {
+    "attempt": 1,
+    "approved": true,
+    "feedback": "The change corrects the add function to perform addition instead of subtraction, fixing the failing behavior (e.g., add(2,3) now returns 5). The modification is minimal and does not affect other functionality, so it can be approved.",
+    "llm": "groq"
+   }
+  }
+ ]
+}
