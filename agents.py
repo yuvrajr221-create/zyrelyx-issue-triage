@@ -1,4 +1,4 @@
-import json, re, difflib, httpx
+import os, json, re, difflib, httpx
 from llm import ask
 
 async def ask_json(prompt, tries=3):
@@ -15,7 +15,10 @@ async def ask_json(prompt, tries=3):
 
 async def gh(url):
     async with httpx.AsyncClient(timeout=30, follow_redirects=True) as c:
-        r = await c.get(url, headers={"User-Agent": "zy-agent"})
+        h = {"User-Agent": "zy-agent"}
+        if os.environ.get("GITHUB_TOKEN"):
+            h["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+        r = await c.get(url, headers=h)
     r.raise_for_status()
     return r
 
