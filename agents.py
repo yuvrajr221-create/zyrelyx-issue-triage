@@ -1,10 +1,10 @@
-import os, json, re, difflib, httpx
+import ast, os, json, re, difflib, httpx
 from llm import ask
 
-async def ask_json(prompt, tries=3):
+async def ask_json(prompt, tries=3, prefer=None):
     last = ""
     for _ in range(tries):
-        r = await ask(prompt + "\n\nReply with ONLY valid JSON.")
+        r = await ask(prompt + "\n\nReply with ONLY valid JSON.", prefer)
         t = re.sub(r"^```(json)?|```$", "", r["text"].strip(), flags=re.M).strip()
         try:
             return json.loads(t), r["provider"]
@@ -79,6 +79,16 @@ def apply_edits(contents, edits):
         if c != 1:
             return False, "'old' text found " + str(c) + " times in " + f + "; copy it exactly so it matches once." + hint_for(new[f], old), ""
         new[f] = new[f].replace(old, rep, 1)
+    for f in contents:
+        if f.endswith(".py") and new[f] != contents[f]:
+            try:
+                ast.parse(contents[f])
+            except SyntaxError:
+                continue
+            try:
+                ast.parse(new[f])
+            except SyntaxError as e:
+                return False, "syntax error in " + f + " line " + str(e.lineno) + ": " + str(e.msg), ""
     diff = ""
     for f in contents:
         if new[f] != contents[f]:
@@ -142,7 +152,7 @@ async def run(issue_url, trace):
 
         rev, p = await ask_json(
             'Review this change critically. Return {"approved":true|false,"feedback":"..."}\n\nIssue: '
-            + issue + "\n\nPlan: " + str(fix.get("plan")) + "\n\nDiff:\n" + diff)
+            + issue + "\n\nPlan: " + str(fix.get("plan")) + "\n\nDiff:\n" + diff, prefer=os.getenv("REVIEW_PROVIDER", "groq"))
         log("review", {"attempt": attempt, **rev, "llm": p})
         if rev.get("approved"):
             return {"triage": tri, "files": files, "fix": fix, "patch": diff,

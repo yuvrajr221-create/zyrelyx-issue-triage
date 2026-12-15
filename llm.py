@@ -23,11 +23,14 @@ async def _groq(prompt):
     r.raise_for_status()
     return r.json()["choices"][0]["message"]["content"]
 
-async def ask(prompt):
+async def ask(prompt, prefer=None):
     errors = []
     table = {"gemini": (_gemini, "GEMINI_API_KEY"), "groq": (_groq, "GROQ_API_KEY")}
     order = [x.strip() for x in os.getenv("PROVIDER_ORDER", "gemini,groq").split(",") if x.strip() in table]
-    for name in order or ["gemini", "groq"]:
+    order = order or ["gemini", "groq"]
+    if prefer in table:
+        order = [prefer] + [x for x in order if x != prefer]
+    for name in order:
         fn, env = table[name]
         if env not in os.environ:
             continue
