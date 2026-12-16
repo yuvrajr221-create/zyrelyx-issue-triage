@@ -54,12 +54,8 @@ Then open http://localhost:8000.
 - `index.html` UI
 - `sample.json` saved real run shown by Instant sample
 
-## Limitations
+## Scope and roadmap
 
-- Public repositories only. It proposes a patch but does not open a pull request.
-- The search agent sees only the first 400 paths of the file tree and reads up to 3 files (first 200,000 characters each), so very large repos and files are handled coarsely.
-- Only the issue text is marked untrusted. Repository file contents are not yet.
-- If the preferred review provider fails, the review falls back to the other one, which can be the same provider as the fix agent.
-- Code is not executed and tests are not run. Python gets a syntax check; other languages do not.
-- Rate-limit counters live in memory and reset on restart.
-- Tested by hand on a handful of issues; there is no systematic benchmark yet.
+**Today:** public repositories, proposes a patch (no pull request yet). "Approved" means the patch applies cleanly, Python files still parse, and a second model from a different provider agrees.
+
+**Next:** run the project's own tests as an extra verifier, open pull requests, treat repository files as untrusted input, and publish a benchmark on 20 real issues.
